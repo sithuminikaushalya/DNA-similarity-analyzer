@@ -1,0 +1,28 @@
+# Haskell build artifacts
+*.hi
+*.o
+*.chi
+*.chs.h
+
+# GHC build output
+/dist
+/dist-newstyle
+/.stack-work
+.cabal-sandbox/
+cabal.sandbox.config
+
+# Executables
+dna-analyzer
+dna-analyzer.exe
+
+# VSCode settings
+.vscode/
+
+# MacOS system files
+.DS_Store
+
+# Windows system files
+Thumbs.db
+
+# Logs
+*.log
