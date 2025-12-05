@@ -6,6 +6,7 @@ module Report
   ) where
 
 import DataTypes (SimilarityResult(..), DNASequence(..))
+import Text.Printf (printf)
 
 -- pretty print one result to console (multi-line structured)
 prettyPrintResult :: SimilarityResult -> String
@@ -44,7 +45,6 @@ csvLineFromResult r =
             , show (sLevenshtein r), ","
             , showFF (sLevenshteinSim r) ]
 
--- format double to 2 decimal places
+-- format double to 2 decimal places using printf
 showFF :: Double -> String
-showFF x = let s = show (fromIntegral (round (x * 100)) / 100 :: Double)
-           in s
+showFF x = printf "%.2f" x
