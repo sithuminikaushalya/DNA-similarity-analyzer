@@ -34,10 +34,18 @@ prettyPrintResult r =
 headerCSV :: String
 headerCSV = "seq1,seq2,alignedLen,exactMatches,exactPercent,levenshtein,levenshteinPercent"
 
+-- Quote and escape a field for CSV output (RFC4180 style for quotes)
+quoteCSV :: String -> String
+quoteCSV s = '"' : escaped ++ "\""
+  where
+    escaped = concatMap escapeChar s
+    escapeChar '"' = "\"\""
+    escapeChar c    = [c]
+
 csvLineFromResult :: SimilarityResult -> String
 csvLineFromResult r =
-  let s1 = unDNA (sSeq1 r)
-      s2 = unDNA (sSeq2 r)
+  let s1 = quoteCSV (unDNA (sSeq1 r))
+      s2 = quoteCSV (unDNA (sSeq2 r))
   in concat [ s1, ",", s2, ","
             , show (sAlignedLength r), ","
             , show (sExactMatches r), ","
