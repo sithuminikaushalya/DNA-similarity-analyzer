@@ -26,13 +26,17 @@ splitOn delim str =
        [] -> []
        (_:xs) -> splitOn delim xs
 
--- Very small CSV reader: expects lines like label,seq1,seq2
--- Ignores blank lines and trims no further — input must be reasonably clean.
-readPairsFromCSV :: String -> [BatchInput]
+-- CSV reader: returns (errors, successful parses)
+-- Each error is a readable message describing the malformed line.
+-- This keeps the function pure while allowing the caller to decide how to report errors.
+readPairsFromCSV :: String -> ([String], [BatchInput])
 readPairsFromCSV content =
   let ls = filter (not . null) (lines content)
       parseLine l =
         case splitOn ',' l of
-          (lab:s1:s2:_) -> BatchInput lab (prepareSequence s1) (prepareSequence s2)
-          _             -> error $ "Invalid CSV line (expect label,seq1,seq2): " ++ l
-  in map parseLine ls
+          (lab:s1:s2:_) -> Right $ BatchInput lab (prepareSequence s1) (prepareSequence s2)
+          _             -> Left $ "Invalid CSV line (expect label,seq1,seq2): " ++ l
+      parsed = map parseLine ls
+      errors = [e | Left e <- parsed]
+      successes = [v | Right v <- parsed]
+  in (errors, successes)
