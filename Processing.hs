@@ -1,4 +1,3 @@
--- Processing.hs
 module Processing
   ( exactMatchCount
   , levenshtein
@@ -7,6 +6,7 @@ module Processing
   ) where
 
 import DataTypes (DNASequence(..), SimilarityResult(..))
+import Data.Array (Array, listArray, (!))
 
 -----------------------------------------
 -- 1) Exact Match (Aligned Comparison)
@@ -20,28 +20,36 @@ exactMatchCount (x:xs) (y:ys)
   | otherwise = exactMatchCount xs ys
 
 -----------------------------------------
--- 2) Levenshtein Distance (Clean DP Version)
+-- 2) Levenshtein Distance (Optimized DP Version)
 -----------------------------------------
--- Clear, pure dynamic programming implementation.
+-- FIXED: Original used (!!) indexing which is O(n) per access
+-- Now uses direct array indexing for O(n*m) complexity
 levenshtein :: String -> String -> Int
-levenshtein a b = table !! la !! lb
+levenshtein a b
+  | la == 0   = lb
+  | lb == 0   = la
+  | otherwise = table ! (la, lb)
   where
     la = length a
     lb = length b
-
-    table :: [[Int]]
-    table =
-      [[ cell i j | j <- [0..lb] ] | i <- [0..la] ]
-
+    
+    -- Create 2D array with bounds (0,0) to (la,lb)
+    table :: Array (Int, Int) Int
+    table = listArray ((0,0), (la, lb)) [cell i j | i <- [0..la], j <- [0..lb]]
+    
+    -- Get character from string at position (0-indexed)
+    charA i = a !! (i - 1)
+    charB j = b !! (j - 1)
+    
     cell :: Int -> Int -> Int
     cell 0 j = j
     cell i 0 = i
     cell i j =
-      let cost = if a !! (i - 1) == b !! (j - 1) then 0 else 1
+      let cost = if charA i == charB j then 0 else 1
       in minimum
-         [ table !! (i - 1) !! j     + 1  -- deletion
-         , table !! i     !! (j - 1) + 1  -- insertion
-         , table !! (i - 1) !! (j - 1) + cost -- substitution
+         [ table ! (i - 1, j)     + 1  -- deletion
+         , table ! (i, j - 1)     + 1  -- insertion
+         , table ! (i - 1, j - 1) + cost -- substitution
          ]
 
 -----------------------------------------

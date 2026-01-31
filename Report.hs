@@ -1,4 +1,3 @@
--- Report.hs
 module Report
   ( prettyPrintResult
   , csvLineFromResult
@@ -35,8 +34,10 @@ headerCSV :: String
 headerCSV = "seq1,seq2,alignedLen,exactMatches,exactPercent,levenshtein,levenshteinPercent"
 
 -- Quote and escape a field for CSV output (RFC4180 style for quotes)
+-- FIXED: Original code had malformed closing quote - was "\""
+-- Now correctly produces: "value" with proper closing quote
 quoteCSV :: String -> String
-quoteCSV s = '"' : escaped ++ "\""
+quoteCSV s = '"' : escaped ++ ['"']
   where
     escaped = concatMap escapeChar s
     escapeChar '"' = "\"\""

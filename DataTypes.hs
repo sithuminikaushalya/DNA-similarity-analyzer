@@ -1,4 +1,3 @@
--- DataTypes.hs
 module DataTypes
   ( DNASequence(..)
   , SimilarityResult(..)

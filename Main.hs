@@ -1,18 +1,31 @@
--- Main.hs
 module Main where
 
+import WebUI (runWebUI)
 import System.Environment (getArgs)
-import IOHandler (runInteractive, runBatchFromFile)
+import IOHandler
+  ( runInteractive
+  , runBatchFromFile
+  , runRealtime
+  )
 
 usage :: String
 usage = unlines
   [ "DNA Sequence Similarity Analyzer"
-  , "Usage:"
-  , "  interactive mode:    ./dna-analyzer"
-  , "  batch mode:          ./dna-analyzer batch input.txt output.csv"
   , ""
-  , "Input file format (per line): label,sequence1,sequence2"
+  , "Usage:"
+  , "  dna-similarity-analyzer"
+  , "      Run interactive mode"
+  , ""
+  , "  dna-similarity-analyzer batch input.txt output.csv"
+  , "      Run batch analysis from file"
+  , ""
+  , "  dna-similarity-analyzer realtime"
+  , "      Run real-time streaming DNA analysis"
+  , ""
+  , "  dna-similarity-analyzer web"
+  , "      Start web-based real-time DNA analyzer"
   ]
+
 
 main :: IO ()
 main = do
@@ -20,5 +33,7 @@ main = do
   case args of
     [] -> runInteractive
     ["help"] -> putStrLn usage
+    ["realtime"] -> runRealtime
+    ["web"] -> runWebUI
     ("batch":inPath:outPath:_) -> runBatchFromFile inPath outPath
-    _  -> putStrLn usage
+    _ -> putStrLn usage
