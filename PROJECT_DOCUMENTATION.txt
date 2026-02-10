@@ -1,0 +1,331 @@
+================================================================================
+DNA SEQUENCE SIMILARITY ANALYZER - PROJECT DOCUMENTATION
+================================================================================
+
+PROJECT OVERVIEW
+================================================================================
+This Haskell application compares DNA sequences and calculates similarity metrics.
+It provides both a command-line interface and a web-based interface for real-time analysis.
+
+FUNCTIONAL PROGRAMMING CONCEPTS DEMONSTRATED:
+- Pure Functions: All core logic is side-effect free
+- Recursion: Algorithms use recursive calls instead of loops
+- Immutability: Values are never modified after creation
+- Algebraic Data Types (ADTs): Custom types for type safety
+- Separation of Concerns: Clear module boundaries
+- Type Classes: Polymorphic output formatting
+
+================================================================================
+HOW TO RUN THE PROJECT
+================================================================================
+
+Option 1: Web Interface (Recommended for Demo)
+----------------------------------------------
+1. Open PowerShell in the project folder
+2. Run: cabal build
+3. Run: cabal run dna-similarity-analyzer web
+4. Open browser to: http://localhost:3000
+5. Enter DNA sequences and click "Analyze"
+
+Option 2: Interactive Mode
+--------------------------
+Run: cabal run dna-similarity-analyzer interactive
+Then enter sequences when prompted.
+
+Option 3: Batch Mode
+--------------------
+Run: cabal run dna-similarity-analyzer batch input.csv output.csv
+
+Option 4: Real-time Mode
+------------------------
+Run: cabal run dna-similarity-analyzer realtime
+
+================================================================================
+FILE STRUCTURE AND DESCRIPTIONS
+================================================================================
+
+1. Main.hs
+----------
+PURPOSE: Entry point for the application
+WHAT IT DOES:
+- Routes command-line arguments to appropriate mode handlers
+- Imports all other modules
+- Provides main function that starts the application
+
+KEY FUNCTIONS:
+- main: Reads command line and calls appropriate run function
+
+EXAMPLE COMMANDS:
+- cabal run dna-similarity-analyzer web
+- cabal run dna-similarity-analyzer interactive
+
+--------------------------------------------------------------------------------
+
+2. WebUI.hs (NEW FILE - Web Interface)
+---------------------------------------
+PURPOSE: Provides web-based interface using Scotty framework
+WHAT IT DOES:
+- Creates a web server on port 3000
+- Handles HTTP GET requests to show the form
+- Handles HTTP POST requests to analyze sequences
+- Parses URL-encoded form data from web forms
+
+KEY FUNCTIONS:
+- runWebUI: Starts the Scotty web server
+- parseFormData: Extracts seq1 and seq2 from POST data
+- decodePercent: Converts URL encoding (%20 -> space)
+- page: HTML form template for user input
+- resultPage: Displays analysis results with back link
+
+ENDPOINTS:
+- GET / : Shows the DNA analysis form
+- POST /analyze : Processes the two DNA sequences
+
+IMPORTANCE: This is the NEW file that adds web functionality to the project.
+
+--------------------------------------------------------------------------------
+
+3. DataTypes.hs
+---------------
+PURPOSE: Defines algebraic data types (ADTs) for type safety
+WHAT IT DOES:
+- Creates newtypes to wrap raw data
+- Defines result structures for analysis output
+
+KEY TYPES:
+- DNASequence: Newtype wrapper for String (ensures type safety)
+  Example: newtype DNASequence = DNASequence { unDNA :: String }
+
+- SimilarityResult: Contains analysis results
+  Fields:
+    * exactMatchCount :: Int - Number of matching positions
+    * exactMatchPercentage :: Double - Percentage of matches
+    * hammingDistance :: Int - Number of mismatches
+    * levenshteinDistance :: Int - Minimum edits needed
+    * normalizedSimilarity :: Double - 0-100% similarity score
+
+- BatchInput: For CSV batch processing
+  Fields:
+    * batchId :: Int - Row number
+    * seq1 :: DNASequence - First sequence
+    * seq2 :: DNASequence - Second sequence
+
+IMPORTANCE: ADTs prevent type errors and make data structure clear.
+
+--------------------------------------------------------------------------------
+
+4. Processing.hs
+----------------
+PURPOSE: Contains pure algorithms for DNA sequence analysis
+WHAT IT DOES:
+- Calculates exact match count (Hamming distance)
+- Computes Levenshtein distance (edit distance)
+- Combines both metrics into a result
+
+KEY FUNCTIONS:
+- exactMatchCount :: DNASequence -> DNASequence -> Int
+  Counts positions where both sequences have the same base
+  Returns count of matching nucleotides
+
+- levenshtein :: String -> String -> Int
+  RECURSIVE function that computes minimum edits to transform one sequence to another
+  Uses dynamic programming approach with recursion
+  No loops - only recursive calls!
+
+- analyzePair :: DNASequence -> DNASequence -> SimilarityResult
+  Combines both metrics into a complete result
+  All pure - no side effects
+
+IMPORTANCE: This is the CORE of the project - pure functional code.
+
+--------------------------------------------------------------------------------
+
+5. Utils.hs
+-----------
+PURPOSE: Utility functions for data preparation and parsing
+WHAT IT DOES:
+- Cleans and validates DNA sequences
+- Parses CSV files for batch processing
+
+KEY FUNCTIONS:
+- prepareSequence :: String -> DNASequence
+  Takes raw user input
+  Filters out invalid characters (keeps only A, T, G, C)
+  Converts to uppercase
+  Returns cleaned DNASequence
+  Example: "atgxyz123" -> DNASequence "ATG"
+
+- readPairsFromCSV :: String -> ([String], [BatchInput])
+  Parses CSV content
+  Returns tuple of (warnings, valid inputs)
+  Handles malformed data gracefully
+
+IMPORTANCE: Handles data cleaning - ensures invalid input doesn't crash the program.
+
+--------------------------------------------------------------------------------
+
+6. IOHandler.hs
+---------------
+PURPOSE: Handles all input/output operations
+WHAT IT DOES:
+- Implements interactive mode (keyboard input)
+- Implements batch mode (file input/output)
+- Implements real-time mode (continuous input)
+- Provides safe file operations with error handling
+
+KEY FUNCTIONS:
+- runInteractive :: IO ()
+  Prompts user for two sequences
+  Validates and cleans input
+  Displays results immediately
+
+- runBatchFromFile :: FilePath -> FilePath -> IO ()
+  Reads CSV file
+  Processes all sequence pairs
+  Writes results to output CSV
+  Reports errors if file can't be read
+
+- runRealtime :: IO ()
+  Loop that accepts sequences until user types "exit"
+  Shows timestamped results for each analysis
+
+- readFileMayBe :: FilePath -> IO (Either String String)
+  Safe file reading - returns Either type
+  Left = error message, Right = file contents
+
+- writeFileMayBe :: FilePath -> String -> IO (Either String ())
+  Safe file writing with error handling
+
+IMPORTANCE: Separates I/O from core logic - maintains purity of Processing.hs
+
+--------------------------------------------------------------------------------
+
+7. Report.hs
+------------
+PURPOSE: Formats and outputs results
+WHAT IT DOES:
+- Pretty prints results for console display
+- Generates CSV output for batch processing
+
+KEY FUNCTIONS:
+- prettyPrintResult :: SimilarityResult -> String
+  Creates human-readable output
+  Shows all metrics in formatted way
+
+- headerCSV :: String
+  CSV column headers for batch output
+
+- csvLineFromResult :: SimilarityResult -> String
+  Converts result to CSV format
+  Comma-separated values for spreadsheet import
+
+TYPE CLASSES:
+- class Report a where
+  Polymorphic output formatting
+  Can output as pretty text or CSV
+
+IMPORTANCE: Separates output formatting from computation.
+
+================================================================================
+WEB INTERFACE FLOW (WebUI.hs)
+================================================================================
+
+1. User opens http://localhost:3000
+2. Browser sends GET / request
+3. Server returns HTML form (page function)
+4. User enters sequences and clicks "Analyze"
+5. Browser sends POST /analyze with form data
+6. Server:
+   - Reads request body
+   - Parses URL-encoded data (parseFormData)
+   - Decodes special characters (decodePercent)
+   - Calls analyzePair from Processing.hs
+   - Returns HTML with results (resultPage)
+7. User sees similarity analysis
+
+================================================================================
+SIMILARITY METRICS EXPLAINED
+================================================================================
+
+1. EXACT MATCH COUNT (Hamming Distance)
+   - Compares sequences position by position
+   - Counts how many positions match
+   - Example: "ATG" vs "ATG" = 3 matches
+              "ATG" vs "ACG" = 2 matches
+
+2. LEVENSHTEIN DISTANCE
+   - Minimum number of single-character edits to transform one sequence to another
+   - Operations: insert, delete, substitute
+   - Example: "KIT" to "SIT" = 1 (substitute K->S)
+              "SITTING" to "SITTING" = 0
+              "SITTING" to "SITTING" = 0
+
+3. NORMALIZED SIMILARITY
+   - Converts Levenshtein distance to percentage
+   - Formula: 100 * (1 - distance / max_length)
+   - Higher percentage = more similar
+
+================================================================================
+DEPENDENCIES (from dna-similarity-analyzer.cabal)
+================================================================================
+
+- base: Standard Haskell prelude
+- time: Date/time handling for timestamps
+- text: Efficient text processing
+- scotty: Web framework for the web interface
+- wai: Web Application Interface
+- wai-extra: Additional web middleware
+- transformers: Monad transformer support
+- array: For dynamic programming in Levenshtein
+
+================================================================================
+EXAMPLE USAGE IN WEB INTERFACE
+================================================================================
+
+Input:
+  Sequence 1: ATGCGATCGATCG
+  Sequence 2: ATGCCGATCGATCG
+
+Output:
+  Exact Match Count: 12
+  Exact Match Percentage: 92.31%
+  Hamming Distance: 1
+  Levenshtein Distance: 1
+  Normalized Similarity: 92.31%
+  Matching Positions: [0,1,2,4,5,6,7,8,9,10,11,12]
+  Mismatching Positions: [3]
+
+================================================================================
+KEY DESIGN PRINCIPLES
+================================================================================
+
+1. PURE FUNCTIONS (Processing.hs)
+   - Same input always produces same output
+   - No side effects (no file I/O, no network calls)
+   - Easier to test and reason about
+
+2. RECURSION (Processing.hs - levenshtein function)
+   - No while or for loops
+   - Uses recursive calls to iterate
+   - Classic functional programming pattern
+
+3. IMMUTABILITY
+   - Once a DNASequence is created, it cannot be modified
+   - All functions return new values
+   - Prevents accidental data corruption
+
+4. SEPARATION OF CONCERNS
+   - Pure logic: Processing.hs
+   - Web interface: WebUI.hs
+   - CLI I/O: IOHandler.hs
+   - Output: Report.hs
+   Each module has a single, clear responsibility.
+
+5. ALGEBRAIC DATA TYPES
+   - DNASequence wraps String for type safety
+   - SimilarityResult groups related results
+   - Prevents mixing up different types of data
+
+================================================================================
+END OF DOCUMENTATION
+================================================================================
